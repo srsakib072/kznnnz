@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>TapDeck</title>
+<style>
+:root{--bg:#e9eef0;--card:#f8fafa;--ink:#13222b;--mute:#6f828c;--line:#d3dde1;--acc:#0e7c7b;--on:#fff;--ok:#1e9e5a;--bad:#c84b4b;--dot:#c3d0d5}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1a20;--card:#15252c;--ink:#e5eef1;--mute:#7b909a;--line:#233740;--acc:#4cc7bd;--on:#06201e;--ok:#4cc98a;--bad:#ee7070;--dot:#27414b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;gap:10px;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#st{font-weight:400;color:var(--mute);display:flex;align-items:center;gap:6px}
+#dot{width:8px;height:8px;border-radius:50%;background:var(--bad)}
+button,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;height:44px}
+button{padding:0 10px}
+button:active,button.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+input{width:100%;padding:0 14px;font-size:16px;-webkit-user-select:text;user-select:text}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+#login{margin:auto;display:grid;gap:10px;width:100%;max-width:320px}
+#login p{margin:0;color:var(--mute)}
+#app{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--line);padding:3px;border-radius:14px}
+.tabs button{border:0;background:none;height:36px;border-radius:11px}
+.tabs button.sel{background:var(--card);font-weight:600;color:var(--ink)}
+#hint{margin:0;min-height:1.4em;font-size:13px;color:var(--mute);text-align:center}
+.view{flex:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+#pad{flex:1;min-height:160px;border:1px solid var(--line);border-radius:20px;touch-action:none;display:grid;place-items:center;color:var(--mute);
+ background:radial-gradient(var(--dot) 1.2px,transparent 1.4px) 0 0/18px 18px,var(--card)}
+.row{display:grid;grid-template-columns:2fr 1fr 2fr;gap:8px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.keys button{height:38px;font-size:13px;padding:0}
+.speed{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px}
+.speed input{height:24px;border:0;background:none;padding:0;accent-color:var(--acc)}
+#kbd{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0;touch-action:manipulation}
+.kr{flex:1;display:flex;gap:5px;min-height:36px;max-height:70px}
+.k{flex:1;min-width:0;height:auto;padding:0;border-radius:10px;font-size:15px}
+.k.on{background:transparent;border:2px solid var(--acc);color:var(--acc)}
+.k.lock{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.kwrap{flex:1;display:flex;gap:8px;min-height:0}
+#scr{width:42px;border:1px solid var(--line);border-radius:14px;touch-action:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:8px 0;color:var(--mute);font-size:12px;
+ background:repeating-linear-gradient(to bottom,var(--dot) 0 2px,transparent 2px 10px),var(--card)}
+#scr.act{border-color:var(--acc)}
+.trow{display:flex;gap:8px}
+.trow input{flex:1}
+#tt{flex:1}
+.trow input:not([hidden])+#tt{flex:0 0 76px}
+</style>
+</head>
+<body>
+<header>TapDeck<span id="st"><i id="dot"></i><span id="stt">Offline</span></span></header>
+
+<section id="login">
+  <p>Enter the PIN shown on your PC.</p>
+  <input id="pin" inputmode="numeric" maxlength="6" placeholder="PIN" autocomplete="off">
+  <button id="go" class="pri">Connect</button>
+</section>
+
+<main id="app" hidden>
+  <div class="tabs"><button id="tp" class="sel">Touchpad</button><button id="tk">Keyboard</button></div>
+  <p id="hint"></p>
+
+  <section id="vpad" class="view">
+    <div id="pad">Touchpad</div>
+    <div class="row"><button id="bl">Left click</button><button id="bh">Hold</button><button id="br">Right click</button></div>
+    <div class="keys" id="keys"></div>
+    <label class="speed">Speed <input id="spd" type="range" min="1" max="4" step="0.5" value="2"></label>
+  </section>
+
+  <section id="vkey" class="view" hidden>
+    <div class="trow">
+      <input id="txt" hidden placeholder="Type here (any language)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button id="tt">Type text</button>
+    </div>
+    <div class="kwrap">
+      <div id="kbd"></div>
+      <div id="scr"><span>▲</span><span>▼</span></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let ws, timer, tab = 'pad', caps = false, fn = false;
+const held = {win: 0, ctrl: 0, alt: 0, shift: 0};   // 0 off, 1 next key only, 2 locked
+const LBL = {win: 'Win', ctrl: 'Ctrl', alt: 'Alt', shift: 'Shift'};
+
+/* ---------- connection ---------- */
+const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+const show = on => { $('login').hidden = on; $('app').hidden = !on; };
+const status = (s, c) => { $('stt').textContent = s; $('dot').style.background = c; };
+
+function connect() {
+  clearTimeout(timer);
+  if (ws) { ws.onclose = null; ws.close(); }
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  ws.onopen = () => { status('Connecting…', 'var(--mute)'); send({t: 'auth', pin: $('pin').value}); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'ok') { try { localStorage.setItem('pin', $('pin').value); } catch {} show(true); status('Connected', 'var(--ok)'); }
+    if (m.t === 'bad') { ws.onclose = null; show(false); status('Wrong PIN', 'var(--bad)'); }
+  };
+  ws.onclose = () => { for (const m in held) held[m] = 0; paint(); show(false); status('Offline', 'var(--bad)'); timer = setTimeout(connect, 2000); };
+}
+$('go').onclick = connect;
+try { $('pin').value = localStorage.getItem('pin') || ''; } catch {}
+if ($('pin').value) connect();
+
+/* ---------- tabs ---------- */
+function setTab(t) {
+  closeText(); tab = t; $('vpad').hidden = t !== 'pad'; $('vkey').hidden = t !== 'kb';
+  $('tp').classList.toggle('sel', t === 'pad'); $('tk').classList.toggle('sel', t === 'kb'); paint();
+}
+$('tp').onclick = () => setTab('pad'); $('tk').onclick = () => setTab('kb');
+
+/* ---------- modifiers: really held down on the PC ---------- */
+function setMod(m, s) {
+  const was = held[m] > 0; held[m] = s;
+  if (!was && s) send({t: 'kd', k: m});
+  if (was && !s) send({t: 'ku', k: m});
+  paint();
+}
+const consumeOnce = () => { for (const m in held) if (held[m] === 1) setMod(m, 0); };
+const anyMod = () => Object.values(held).some(Boolean);
+
+/* ---------- touchpad ---------- */
+const acc = {x: 0, y: 0, sy: 0};
+let last, t0 = 0, moved = 0, fingers = 0;
+const pos = e => {
+  const t = [...e.touches];
+  return {x: t.reduce((a, b) => a + b.clientX, 0) / t.length, y: t.reduce((a, b) => a + b.clientY, 0) / t.length};
+};
+const pad = $('pad');
+pad.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (e.touches.length === 1) { t0 = Date.now(); moved = 0; fingers = 1; }
+  fingers = Math.max(fingers, e.touches.length);
+  last = pos(e);
+}, {passive: false});
+pad.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const p = pos(e), dx = p.x - last.x, dy = p.y - last.y;
+  last = p; moved += Math.abs(dx) + Math.abs(dy);
+  if (e.touches.length > 1) acc.sy += dy;
+  else {
+    const g = +$('spd').value * (1 + Math.min(Math.hypot(dx, dy) / 20, 1.5));
+    acc.x += dx * g; acc.y += dy * g;
+  }
+}, {passive: false});
+pad.addEventListener('touchend', e => {
+  e.preventDefault();
+  if (e.touches.length) { last = pos(e); return; }
+  if (Date.now() - t0 < 250 && moved < 10) { send({t: 'click', b: fingers > 1 ? 'right' : 'left'}); consumeOnce(); }
+  fingers = 0;
+}, {passive: false});
+setInterval(() => {
+  const dx = Math.trunc(acc.x), dy = Math.trunc(acc.y), s = Math.trunc(acc.sy / 12);
+  if (dx || dy) { send({t: 'move', dx, dy}); acc.x -= dx; acc.y -= dy; }
+  if (s) { send({t: 'scroll', dy: s}); acc.sy -= s * 12; }
+}, 16);
+
+function hold(el, b) {
+  el.addEventListener('pointerdown', () => send({t: 'btn', b, s: 1}));
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(x => el.addEventListener(x, () => send({t: 'btn', b, s: 0})));
+  el.addEventListener('pointerup', consumeOnce);
+}
+hold($('bl'), 'left'); hold($('br'), 'right');
+let held_ = false;
+$('bh').onclick = () => { held_ = !held_; send({t: 'btn', b: 'left', s: +held_}); $('bh').classList.toggle('on', held_); };
+
+const MEDIA = [['Vol−', 'vol_down'], ['Vol+', 'vol_up'], ['Mute', 'mute'], ['Play', 'play']];
+$('keys').innerHTML = MEDIA.map(([l, k]) => `<button data-k="${k}">${l}</button>`).join('');
+$('keys').onpointerdown = e => { const k = e.target.dataset.k; if (k) send({t: 'key', k}); };
+
+/* ---------- on-screen keyboard ---------- */
+const LAYOUT = [
+  ['fn:Fn', 'esc:Esc', 'tab:Tab', 'caps:Caps', 'delete:Del', 'left:←', 'up:↑', 'down:↓', 'right:→'],
+  [...'1234567890'],
+  [...'qwertyuiop'],
+  [...'asdfghjkl', 'enter:Enter:1.8'],
+  ['shift:Shift:1.5', ...'zxcvbnm', 'backspace:⌫:1.5'],
+  [...'`-=[]\\;\',./'],
+  ['win:Win:1.3', 'ctrl:Ctrl:1.3', 'alt:Alt:1.3', 'shift:Shift:1.3', 'space:Space:3']
+];
+const SH = {'1':'!','2':'@','3':'#','4':'$','5':'%','6':'^','7':'&','8':'*','9':'(','0':')','`':'~','-':'_','=':'+',
+  '[':'{',']':'}','\\':'|',';':':',"'":'"',',':'<','.':'>','/':'?'};
+const REP = ['backspace', 'delete', 'left', 'right', 'up', 'down'];
+const kbd = $('kbd');
+
+function mk(s) {
+  const [n, l, w] = s.length > 1 ? s.split(':') : [null, s];
+  const b = document.createElement('button'); b.className = 'k';
+  if (n) { b.dataset.n = n; b.textContent = l; } else b.dataset.c = s;
+  if (w) b.style.flex = w;
+  return b;
+}
+const rows = LAYOUT.map(r => { const d = document.createElement('div'); d.className = 'kr'; r.forEach(s => d.append(mk(s))); kbd.append(d); return d; });
+function buildNum() {
+  rows[1].replaceChildren(...(fn ? [...Array(12)].map((_, i) => mk(`f${i + 1}:F${i + 1}`)) : [...'1234567890'].map(s => mk(s))));
+  paint();
+}
+
+function paint() {
+  const up = held.shift > 0 || (caps && !anyMod());
+  kbd.querySelectorAll('.k').forEach(b => {
+    const n = b.dataset.n, c = b.dataset.c;
+    if (c) b.textContent = /[a-z]/.test(c) ? (up ? c.toUpperCase() : c) : (held.shift ? SH[c] || c : c);
+    b.classList.toggle('on', n in held && held[n] === 1);
+    b.classList.toggle('lock', (n in held && held[n] === 2) || (n === 'caps' && caps) || (n === 'fn' && fn));
+  });
+  const h = Object.keys(held).filter(m => held[m]).map(m => LBL[m]);
+  $('hint').textContent = h.length ? `Holding ${h.join(' + ')}. Now press a key.`
+    : tab === 'kb' ? 'Win, Ctrl, Alt, Shift: tap once for the next key, twice to lock, press and hold to tap alone.' : '';
+}
+
+function tap(n, c) {
+  if (c && !anyMod()) send({t: 'text', s: caps && /[a-z]/.test(c) ? c.toUpperCase() : c});
+  else send({t: 'key', k: c || n});
+  consumeOnce();
+}
+
+let rt, ri, lp, lpDone = true;
+const stop = () => { clearTimeout(rt); clearInterval(ri); };
+kbd.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.k'); if (!b) return;
+  e.preventDefault();
+  closeText();
+  const n = b.dataset.n, c = b.dataset.c;
+  if (n in held) {
+    lpDone = false;
+    if (n !== 'shift') lp = setTimeout(() => {
+      lpDone = true;
+      if (held[n]) setMod(n, 0); else send({t: 'key', k: n});
+      navigator.vibrate && navigator.vibrate(15);
+    }, 450);
+  } else if (n === 'fn') { fn = !fn; buildNum(); }
+  else if (n === 'caps') { caps = !caps; paint(); }
+  else { tap(n, c); if (REP.includes(n)) rt = setTimeout(() => { ri = setInterval(() => tap(n, c), 55); }, 400); }
+});
+kbd.addEventListener('pointerup', e => {
+  stop();
+  const b = e.target.closest('.k'), n = b && b.dataset.n;
+  if (n in held) { clearTimeout(lp); if (!lpDone) setMod(n, (held[n] + 1) % 3); lpDone = true; }
+});
+kbd.addEventListener('pointercancel', () => { stop(); clearTimeout(lp); lpDone = true; });
+
+/* ---------- side scroller ---------- */
+const scr = $('scr');
+let sy = null;
+scr.addEventListener('pointerdown', e => { sy = e.clientY; scr.setPointerCapture(e.pointerId); scr.classList.add('act'); });
+scr.addEventListener('pointermove', e => { if (sy === null) return; acc.sy -= (e.clientY - sy) * 1.5; sy = e.clientY; });
+const endScroll = () => { sy = null; scr.classList.remove('act'); };
+scr.addEventListener('pointerup', endScroll);
+scr.addEventListener('pointercancel', endScroll);
+
+/* ---------- typing with the phone's own keyboard (Bengali, symbols, etc.) ---------- */
+const txt = $('txt');
+function openText() { txt.hidden = false; $('tt').textContent = 'Done'; txt.focus(); }
+function closeText() { if (!txt.hidden) { txt.blur(); txt.hidden = true; $('tt').textContent = 'Type text'; } }
+$('tt').onclick = () => (txt.hidden ? openText() : closeText());
+let prev = ' ';
+txt.addEventListener('focus', () => { txt.value = prev = ' '; });
+txt.addEventListener('input', e => {
+  const v = txt.value; let i = 0;
+  while (i < prev.length && i < v.length && prev[i] === v[i]) i++;
+  for (let n = prev.length - i; n > 0; n--) send({t: 'key', k: 'backspace'});
+  if (v.slice(i)) send({t: 'text', s: v.slice(i)});
+  prev = v;
+  if (!v || (!e.isComposing && v.length > 40)) txt.value = prev = ' ';
+});
+txt.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send({t: 'key', k: 'enter'}); } });
+
+paint();
+</script>
+</body>
+</html>
